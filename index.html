@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Pontos de Vacinação - Alagoas</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 30px; background-color: #f4f6f8; }
+    h1 { color: #1a5276; }
+    .card { background: white; padding: 15px; border-radius: 8px; margin-bottom: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    select, button, input { padding: 8px; margin: 5px 0; border: 1px solid #ccc; border-radius: 4px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  </style>
+</head>
+<body>
+  <h1>💉 Vacinação Alagoas</h1>
+  
+  <div class="grid">
+    <div>
+      <h2>Consultar Pontos</h2>
+      <label>Selecione a Cidade:</label><br>
+      <select id="citySelect" onchange="loadPoints()">
+        <option value="">Carregando cidades...</option>
+      </select>
+      <div id="pointsList" style="margin-top: 15px;"></div>
+    </div>
+
+    <div>
+      <h2>Cadastrar Novo Ponto</h2>
+      <form id="addForm" onsubmit="savePoint(event)">
+        <label>Cidade ID:</label><br>
+        <input type="number" id="newCityId" required style="width: 100%;"><br>
+        <label>Nome do Ponto:</label><br>
+        <input type="text" id="newName" required style="width: 100%;"><br>
+        <label>Endereço:</label><br>
+        <input type="text" id="newAddress" required style="width: 100%;"><br>
+        <label>Horário de Funcionamento:</label><br>
+        <input type="text" id="newHours" placeholder="ex: 08:00 - 17:00" style="width: 100%;"><br><br>
+        <button type="submit" style="background: #27ae60; color: white; cursor: pointer; border: none; padding: 10px 15px;">Salvar Ponto</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:3000';
+
+    async function loadCities() {
+      const res = await fetch(`${API_URL}/cities`);
+      const json = await res.json();
+      const select = document.getElementById('citySelect');
+      select.innerHTML = '<option value="">-- Escolha uma Cidade --</option>';
+      json.data.forEach(c => {
+        select.innerHTML += `<option value="${c.id}">${c.name} (ID: ${c.id})</option>`;
+      });
+    }
+
+    async function loadPoints() {
+      const cityId = document.getElementById('citySelect').value;
+      if (!cityId) return;
+      const res = await fetch(`${API_URL}/vaccination-points/${cityId}`);
+      const json = await res.json();
+      const container = document.getElementById('pointsList');
+      container.innerHTML = '';
+      if (json.data.length === 0) {
+        container.innerHTML = '<p>Nenhum ponto encontrado para esta cidade.</p>';
+        return;
+      }
+      json.data.forEach(p => {
+        container.innerHTML += `
+          <div class="card">
+            <h3>${p.name}</h3>
+            <p><strong>Endereço:</strong> ${p.address}</p>
+            <p><strong>Horário:</strong> ${p.hours}</p>
+            <p><strong>Vacinas:</strong> ${p.vaccines.join(', ')}</p>
+          </div>
+        `;
+      });
+    }
+
+    async function savePoint(e) {
+      e.preventDefault();
+      const payload = {
+        cityId: document.getElementById('newCityId').value,
+        name: document.getElementById('newName').value,
+        address: document.getElementById('newAddress').value,
+        hours: document.getElementById('newHours').value
+      };
+      const res = await fetch(`${API_URL}/vaccination-points`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        alert('Ponto cadastrado com sucesso!');
+        document.getElementById('addForm').reset();
+        loadPoints();
+      }
+    }
+
+    loadCities();
+  </script>
+</body>
+</html>
