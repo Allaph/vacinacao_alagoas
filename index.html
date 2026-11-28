@@ -35,7 +35,7 @@
 
     .dashboard {
       display: grid;
-      grid-template-columns: 1fr 420px;
+      grid-template-columns: 1fr 480px;
       gap: 30px;
       align-items: start;
     }
@@ -64,7 +64,7 @@
     .form-group { margin-bottom: 16px; }
     .form-group label { display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 6px; color: #475569; }
     
-    select, input {
+    select, input[type="text"], input[type="time"] {
       width: 100%;
       padding: 10px 14px;
       border: 1px solid #cbd5e1;
@@ -81,6 +81,37 @@
       box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
     }
 
+    .time-range {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .time-range span { font-size: 0.85rem; color: #64748b; font-weight: 600; }
+
+    .vaccines-selector {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      max-height: 200px;
+      overflow-y: auto;
+      border: 1px solid #cbd5e1;
+      padding: 12px;
+      border-radius: 8px;
+      background-color: #f8fafc;
+    }
+
+    .vaccine-checkbox {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: #334155;
+      cursor: pointer;
+    }
+
+    .vaccine-checkbox input { width: auto; cursor: pointer; }
+
     button.btn-primary {
       width: 100%;
       background-color: #2563eb;
@@ -92,7 +123,7 @@
       cursor: pointer;
       font-size: 1rem;
       transition: background 0.2s ease;
-      margin-top: 10px;
+      margin-top: 14px;
     }
 
     button.btn-primary:hover { background-color: #1d4ed8; }
@@ -187,13 +218,19 @@
           </div>
 
           <div class="form-group">
-            <label for="newHours">Horário de Atendimento:</label>
-            <input type="text" id="newHours" placeholder="Ex: 08:00 - 17:00">
+            <label>Horário de Funcionamento (24h):</label>
+            <div class="time-range">
+              <input type="time" id="openTime" value="08:00" required>
+              <span>até</span>
+              <input type="time" id="closeTime" value="17:00" required>
+            </div>
           </div>
 
           <div class="form-group">
-            <label for="newVaccines">Vacinas Disponíveis (separadas por vírgula):</label>
-            <input type="text" id="newVaccines" placeholder="Ex: Gripe, COVID-19, Tríplice Viral">
+            <label>Selecione as Vacinas Disponíveis:</label>
+            <div class="vaccines-selector" id="vaccinesContainer">
+              <!-- Renderizado via JavaScript -->
+            </div>
           </div>
 
           <button type="submit" class="btn-primary">Cadastrar Ponto</button>
@@ -206,6 +243,23 @@
   <script>
     const API_URL = 'http://localhost:3000';
     let globalCities = [];
+
+    const preRegisteredVaccines = [
+      "BCG", "Hepatite B", "Pentavalente", "Poliomielite", "Pneumocócica", 
+      "Rotavírus humano", "Meningocócica C e ACWY", "Febre amarela", 
+      "Tríplice viral", "Tetra viral", "DTP", "Varicela", "HPV", "Dengue", 
+      "Herpes-zóster", "Vírus Sincicial Respiratório", "Hepatite A", "Meningocócica B"
+    ];
+
+    function renderVaccineCheckboxes() {
+      const container = document.getElementById('vaccinesContainer');
+      container.innerHTML = preRegisteredVaccines.map((v, i) => `
+        <label class="vaccine-checkbox">
+          <input type="checkbox" value="${v}" id="vac_${i}">
+          <span>${v}</span>
+        </label>
+      `).join('');
+    }
 
     async function loadCities() {
       try {
@@ -274,13 +328,26 @@
 
     async function savePoint(e) {
       e.preventDefault();
-      
+
+      const openTime = document.getElementById('openTime').value;
+      const closeTime = document.getElementById('closeTime').value;
+      const formattedHours = `${openTime} - ${closeTime}`;
+
+      // Captura todas as vacinas marcadas
+      const selectedVaccines = Array.from(document.querySelectorAll('#vaccinesContainer input[type="checkbox"]:checked'))
+        .map(cb => cb.value);
+
+      if (selectedVaccines.length === 0) {
+        alert('Selecione pelo menos uma vacina para o ponto de atendimento.');
+        return;
+      }
+
       const payload = {
         cityId: document.getElementById('newCitySelect').value,
         name: document.getElementById('newName').value,
         address: document.getElementById('newAddress').value,
-        hours: document.getElementById('newHours').value,
-        vaccines: document.getElementById('newVaccines').value
+        hours: formattedHours,
+        vaccines: selectedVaccines
       };
 
       try {
@@ -295,8 +362,8 @@
         if (res.ok && json.success) {
           alert('Ponto de vacinação cadastrado com sucesso!');
           document.getElementById('addForm').reset();
+          renderVaccineCheckboxes(); // Reseta os checkboxes
           
-          // Se a cidade atual visualizada for a mesma do cadastro, recarrega a lista
           const currentSearchCity = document.getElementById('citySelect').value;
           if (currentSearchCity === payload.cityId) {
             loadPoints();
@@ -309,7 +376,8 @@
       }
     }
 
-    // Inicializa carregando as cidades
+    // Inicialização
+    renderVaccineCheckboxes();
     loadCities();
   </script>
 </body>
