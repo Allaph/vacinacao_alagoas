@@ -7,7 +7,7 @@ const PORT = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json());
 
-// Base de dados em memória (Fictícia / Alagoas)
+// Base de dados em memória (Alagoas)
 const cities = [
   { id: 1, name: 'Maceió', state: 'AL', region: 'Metropolitana', population: 1021718 },
   { id: 2, name: 'Arapiraca', state: 'AL', region: 'Agreste', population: 234696 },
@@ -22,85 +22,70 @@ const vaccinationPoints = [
   { id: 4, cityId: 3, name: 'Posto de Saúde Central', address: 'Centro Histórico', hours: '08:00 - 16:00', vaccines: ['Gripe', 'COVID-19'] }
 ];
 
-// -----------------------------------------------------------------------------
-// ENDPOINTS
-// -----------------------------------------------------------------------------
-
-// GET /cities -> Retorna a lista de cidades disponíveis
+// GET /cities
 app.get('/cities', (req, res) => {
-  return res.status(200).json({
-    success: true,
-    total: cities.length,
-    data: cities
-  });
+  return res.status(200).json({ success: true, total: cities.length, data: cities });
 });
 
-// GET /cities/:id -> Retorna detalhes de uma cidade específica
+// GET /cities/:id
 app.get('/cities/:id', (req, res) => {
   const cityId = parseInt(req.params.id, 10);
   const city = cities.find(c => c.id === cityId);
 
   if (!city) {
-    return res.status(404).json({
-      success: false,
-      message: 'Cidade não encontrada.'
-    });
+    return res.status(404).json({ success: false, message: 'Cidade não encontrada.' });
   }
-
-  return res.status(200).json({
-    success: true,
-    data: city
-  });
+  return res.status(200).json({ success: true, data: city });
 });
 
-// GET /vaccination-points/:cityId -> Retorna pontos de vacinação de uma cidade
+// GET /vaccination-points/:cityId
 app.get('/vaccination-points/:cityId', (req, res) => {
   const cityId = parseInt(req.params.cityId, 10);
   const cityExists = cities.some(c => c.id === cityId);
 
   if (!cityExists) {
-    return res.status(404).json({
-      success: false,
-      message: 'Cidade informada não existe no cadastro.'
-    });
+    return res.status(404).json({ success: false, message: 'Cidade não cadastrada.' });
   }
 
   const points = vaccinationPoints.filter(p => p.cityId === cityId);
-
-  return res.status(200).json({
-    success: true,
-    cityId: cityId,
-    total: points.length,
-    data: points
-  });
+  return res.status(200).json({ success: true, cityId, total: points.length, data: points });
 });
 
-// POST /vaccination-points -> Cadastra um novo ponto de vacinação
+// POST /vaccination-points
 app.post('/vaccination-points', (req, res) => {
   const { cityId, name, address, hours, vaccines } = req.body;
 
   if (!cityId || !name || !address) {
     return res.status(400).json({
       success: false,
-      message: 'Os campos cityId, name e address são obrigatórios.'
+      message: 'Os campos Cidade, Nome e Endereço são obrigatórios.'
     });
   }
 
-  const cityExists = cities.some(c => c.id === parseInt(cityId, 10));
+  const parsedCityId = parseInt(cityId, 10);
+  const cityExists = cities.some(c => c.id === parsedCityId);
+
   if (!cityExists) {
-    return res.status(404).json({
-      success: false,
-      message: 'Cidade vinculada (cityId) não encontrada.'
-    });
+    return res.status(404).json({ success: false, message: 'Cidade informada não encontrada.' });
+  }
+
+  // Tratamento da lista de vacinas enviada pelo front
+  let vaccinesArray = [];
+  if (Array.isArray(vaccines)) {
+    vaccinesArray = vaccines;
+  } else if (typeof vaccines === 'string' && vaccines.trim().length > 0) {
+    vaccinesArray = vaccines.split(',').map(v => v.trim()).filter(v => v.length > 0);
+  } else {
+    vaccinesArray = ['Geral'];
   }
 
   const newPoint = {
     id: vaccinationPoints.length + 1,
-    cityId: parseInt(cityId, 10),
-    name,
-    address,
-    hours: hours || '08:00 - 17:00',
-    vaccines: Array.isArray(vaccines) ? vaccines : [vaccines || 'Geral']
+    cityId: parsedCityId,
+    name: name.trim(),
+    address: address.trim(),
+    hours: hours ? hours.trim() : '08:00 - 17:00',
+    vaccines: vaccinesArray
   };
 
   vaccinationPoints.push(newPoint);
@@ -112,7 +97,6 @@ app.post('/vaccination-points', (req, res) => {
   });
 });
 
-// Inicialização do servidor
 app.listen(PORT, () => {
   console.log(`Servidor rodando em http://localhost:${PORT}`);
 });

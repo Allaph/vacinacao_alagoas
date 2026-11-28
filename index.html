@@ -2,100 +2,314 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <title>Pontos de Vacinação - Alagoas</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Vacinação - Alagoas</title>
   <style>
-    body { font-family: Arial, sans-serif; margin: 30px; background-color: #f4f6f8; }
-    h1 { color: #1a5276; }
-    .card { background: white; padding: 15px; border-radius: 8px; margin-bottom: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-    select, button, input { padding: 8px; margin: 5px 0; border: 1px solid #ccc; border-radius: 4px; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f0f4f8;
+      color: #2c3e50;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0052d4, #4364f7, #6fb1fc);
+      color: white;
+      padding: 24px 40px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    header h1 { font-size: 1.8rem; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+    header p { font-size: 0.95rem; opacity: 0.9; margin-top: 4px; }
+
+    main {
+      flex: 1;
+      padding: 30px 40px;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      gap: 30px;
+      align-items: start;
+    }
+
+    @media (max-width: 992px) {
+      .dashboard { grid-template-columns: 1fr; }
+      main { padding: 20px; }
+    }
+
+    .panel {
+      background: white;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+      border: 1px solid #e1e8ed;
+    }
+
+    .panel h2 {
+      font-size: 1.3rem;
+      margin-bottom: 20px;
+      color: #1e293b;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 10px;
+    }
+
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 6px; color: #475569; }
+    
+    select, input {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      transition: all 0.2s ease;
+      background-color: #f8fafc;
+    }
+
+    select:focus, input:focus {
+      outline: none;
+      border-color: #3b82f6;
+      background-color: #fff;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+
+    button.btn-primary {
+      width: 100%;
+      background-color: #2563eb;
+      color: white;
+      font-weight: 600;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: background 0.2s ease;
+      margin-top: 10px;
+    }
+
+    button.btn-primary:hover { background-color: #1d4ed8; }
+
+    .points-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .point-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-left: 5px solid #2563eb;
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+
+    .point-card h3 { font-size: 1.1rem; color: #0f172a; }
+    .point-card p { font-size: 0.88rem; color: #475569; }
+
+    .badge-container { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .badge {
+      background-color: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 12px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: #94a3b8;
+      font-size: 0.95rem;
+    }
   </style>
 </head>
 <body>
-  <h1>💉 Vacinação Alagoas</h1>
-  
-  <div class="grid">
-    <div>
-      <h2>Consultar Pontos</h2>
-      <label>Selecione a Cidade:</label><br>
-      <select id="citySelect" onchange="loadPoints()">
-        <option value="">Carregando cidades...</option>
-      </select>
-      <div id="pointsList" style="margin-top: 15px;"></div>
-    </div>
 
-    <div>
-      <h2>Cadastrar Novo Ponto</h2>
-      <form id="addForm" onsubmit="savePoint(event)">
-        <label>Cidade ID:</label><br>
-        <input type="number" id="newCityId" required style="width: 100%;"><br>
-        <label>Nome do Ponto:</label><br>
-        <input type="text" id="newName" required style="width: 100%;"><br>
-        <label>Endereço:</label><br>
-        <input type="text" id="newAddress" required style="width: 100%;"><br>
-        <label>Horário de Funcionamento:</label><br>
-        <input type="text" id="newHours" placeholder="ex: 08:00 - 17:00" style="width: 100%;"><br><br>
-        <button type="submit" style="background: #27ae60; color: white; cursor: pointer; border: none; padding: 10px 15px;">Salvar Ponto</button>
-      </form>
+  <header>
+    <h1>🏥 Pontos de Vacinação - Alagoas</h1>
+    <p>Painel de Gestão e Consulta Pública da Rede Estadual de Imunização</p>
+  </header>
+
+  <main>
+    <div class="dashboard">
+      
+      <!-- Seção da Esquerda: Consulta e Listagem -->
+      <section class="panel">
+        <h2>Consulta de Pontos Ativos</h2>
+        
+        <div class="form-group">
+          <label for="citySelect">Selecione o Município de Alagoas:</label>
+          <select id="citySelect" onchange="loadPoints()">
+            <option value="">Carregando lista de cidades...</option>
+          </select>
+        </div>
+
+        <div id="pointsContainer">
+          <div class="empty-state">Selecione uma cidade acima para visualizar os pontos de vacinação.</div>
+        </div>
+      </section>
+
+      <!-- Seção da Direita: Cadastrar Novo Ponto -->
+      <section class="panel">
+        <h2>Cadastrar Ponto de Vacinação</h2>
+        
+        <form id="addForm" onsubmit="savePoint(event)">
+          <div class="form-group">
+            <label for="newCitySelect">Cidade Pertencente:</label>
+            <select id="newCitySelect" required>
+              <option value="">Selecione a Cidade</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="newName">Nome do Ponto / Unidade:</label>
+            <input type="text" id="newName" placeholder="Ex: UBS Pitanguinha" required>
+          </div>
+
+          <div class="form-group">
+            <label for="newAddress">Endereço Completo:</label>
+            <input type="text" id="newAddress" placeholder="Ex: Av. Silvio Carlos Viana, s/n" required>
+          </div>
+
+          <div class="form-group">
+            <label for="newHours">Horário de Atendimento:</label>
+            <input type="text" id="newHours" placeholder="Ex: 08:00 - 17:00">
+          </div>
+
+          <div class="form-group">
+            <label for="newVaccines">Vacinas Disponíveis (separadas por vírgula):</label>
+            <input type="text" id="newVaccines" placeholder="Ex: Gripe, COVID-19, Tríplice Viral">
+          </div>
+
+          <button type="submit" class="btn-primary">Cadastrar Ponto</button>
+        </form>
+      </section>
+
     </div>
-  </div>
+  </main>
 
   <script>
     const API_URL = 'http://localhost:3000';
+    let globalCities = [];
 
     async function loadCities() {
-      const res = await fetch(`${API_URL}/cities`);
-      const json = await res.json();
-      const select = document.getElementById('citySelect');
-      select.innerHTML = '<option value="">-- Escolha uma Cidade --</option>';
-      json.data.forEach(c => {
-        select.innerHTML += `<option value="${c.id}">${c.name} (ID: ${c.id})</option>`;
-      });
+      try {
+        const res = await fetch(`${API_URL}/cities`);
+        const json = await res.json();
+        
+        if (json.success) {
+          globalCities = json.data;
+          
+          const searchSelect = document.getElementById('citySelect');
+          const formSelect = document.getElementById('newCitySelect');
+
+          searchSelect.innerHTML = '<option value="">-- Escolha um município --</option>';
+          formSelect.innerHTML = '<option value="">-- Escolha um município --</option>';
+
+          globalCities.forEach(city => {
+            searchSelect.innerHTML += `<option value="${city.id}">${city.name}</option>`;
+            formSelect.innerHTML += `<option value="${city.id}">${city.name}</option>`;
+          });
+        }
+      } catch (err) {
+        alert('Erro ao conectar com a API. Certifique-se de que o servidor Node (server.js) está rodando.');
+      }
     }
 
     async function loadPoints() {
       const cityId = document.getElementById('citySelect').value;
-      if (!cityId) return;
-      const res = await fetch(`${API_URL}/vaccination-points/${cityId}`);
-      const json = await res.json();
-      const container = document.getElementById('pointsList');
-      container.innerHTML = '';
-      if (json.data.length === 0) {
-        container.innerHTML = '<p>Nenhum ponto encontrado para esta cidade.</p>';
+      const container = document.getElementById('pointsContainer');
+
+      if (!cityId) {
+        container.innerHTML = '<div class="empty-state">Selecione uma cidade acima para visualizar os pontos de vacinação.</div>';
         return;
       }
-      json.data.forEach(p => {
-        container.innerHTML += `
-          <div class="card">
-            <h3>${p.name}</h3>
-            <p><strong>Endereço:</strong> ${p.address}</p>
-            <p><strong>Horário:</strong> ${p.hours}</p>
-            <p><strong>Vacinas:</strong> ${p.vaccines.join(', ')}</p>
-          </div>
-        `;
-      });
+
+      try {
+        const res = await fetch(`${API_URL}/vaccination-points/${cityId}`);
+        const json = await res.json();
+
+        if (json.data.length === 0) {
+          container.innerHTML = '<div class="empty-state">Nenhum ponto de vacinação cadastrado nesta cidade.</div>';
+          return;
+        }
+
+        let html = '<div class="points-grid">';
+        json.data.forEach(p => {
+          const vaccinesBadges = p.vaccines.map(v => `<span class="badge">${v}</span>`).join('');
+          
+          html += `
+            <div class="point-card">
+              <h3>${p.name}</h3>
+              <p>📍 <strong>Endereço:</strong> ${p.address}</p>
+              <p>⏰ <strong>Horário:</strong> ${p.hours}</p>
+              <div>
+                <p style="margin-bottom: 4px;">💉 <strong>Vacinas Aplicadas:</strong></p>
+                <div class="badge-container">${vaccinesBadges}</div>
+              </div>
+            </div>
+          `;
+        });
+        html += '</div>';
+        container.innerHTML = html;
+      } catch (err) {
+        container.innerHTML = '<div class="empty-state">Erro ao carregar dados do município.</div>';
+      }
     }
 
     async function savePoint(e) {
       e.preventDefault();
+      
       const payload = {
-        cityId: document.getElementById('newCityId').value,
+        cityId: document.getElementById('newCitySelect').value,
         name: document.getElementById('newName').value,
         address: document.getElementById('newAddress').value,
-        hours: document.getElementById('newHours').value
+        hours: document.getElementById('newHours').value,
+        vaccines: document.getElementById('newVaccines').value
       };
-      const res = await fetch(`${API_URL}/vaccination-points`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      if (res.ok) {
-        alert('Ponto cadastrado com sucesso!');
-        document.getElementById('addForm').reset();
-        loadPoints();
+
+      try {
+        const res = await fetch(`${API_URL}/vaccination-points`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const json = await res.json();
+
+        if (res.ok && json.success) {
+          alert('Ponto de vacinação cadastrado com sucesso!');
+          document.getElementById('addForm').reset();
+          
+          // Se a cidade atual visualizada for a mesma do cadastro, recarrega a lista
+          const currentSearchCity = document.getElementById('citySelect').value;
+          if (currentSearchCity === payload.cityId) {
+            loadPoints();
+          }
+        } else {
+          alert(`Erro: ${json.message}`);
+        }
+      } catch (err) {
+        alert('Erro ao enviar os dados para o servidor.');
       }
     }
 
+    // Inicializa carregando as cidades
     loadCities();
   </script>
 </body>
