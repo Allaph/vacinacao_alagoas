@@ -46,4 +46,91 @@ const vaccinationPoints = [
   { id: 12, cityId: 5, name: 'Posto de Saúde São Cristóvão', address: 'Bairro São Cristóvão', hours: '07:00 - 16:00', vaccines: ['BCG', 'Hepatite B', 'Rotavírus humano', 'Varicela'] },
 
   // União dos Palmares (ID 6)
-  { id: 13, cityId: 6, name: 'UBS Rocha Cavalcante', address: 'Rua Hermano Plech, Centro', hours: '08:00 - 16:00', vaccines: ['Febre amarela', 'Tr
+  { id: 13, cityId: 6, name: 'UBS Rocha Cavalcante', address: 'Rua Hermano Plech, Centro', hours: '08:00 - 16:00', vaccines: ['Febre amarela', 'Tríplice viral', 'DTP', 'Dengue'] },
+  { id: 14, cityId: 6, name: 'Posto Newton de Barros', address: 'Bairro Newton Pereira', hours: '07:30 - 15:30', vaccines: ['BCG', 'Poliomielite', 'Meningocócica C e ACWY'] },
+
+  // Delmiro Gouveia (ID 7)
+  { id: 15, cityId: 7, name: 'UBS Centro de Saúde da Mulher', address: 'Av. Castelo Branco, Centro', hours: '08:00 - 17:00', vaccines: ['HPV', 'Hepatite B', 'Tríplice viral', 'Herpes-zóster'] },
+  { id: 16, cityId: 7, name: 'Posto de Saúde Bairro Novo', address: 'Rua Floriano Peixoto, Bairro Novo', hours: '07:00 - 16:00', vaccines: ['BCG', 'Pentavalente', 'Pneumocócica'] },
+
+  // Coruripe (ID 8)
+  { id: 17, cityId: 8, name: 'UBS Dra. Nadja Ribeiro', address: 'Praça Castro Alves, Centro', hours: '08:00 - 16:30', vaccines: ['Dengue', 'Febre amarela', 'Hepatite A', 'Vírus Sincicial Respiratório'] },
+  { id: 18, cityId: 8, name: 'Posto de Saúde Barreiras', address: 'Povoado Barreiras', hours: '07:30 - 15:30', vaccines: ['BCG', 'Poliomielite', 'Tríplice viral'] },
+
+  // São Miguel dos Campos (ID 9)
+  { id: 19, cityId: 9, name: 'UBS Hélio Jatobá', address: 'Bairro Hélio Jatobá 2', hours: '08:00 - 17:00', vaccines: ['BCG', 'Hepatite B', 'DTP', 'Tetra viral'] },
+  { id: 20, cityId: 9, name: 'Posto de Saúde Fátima', address: 'Rua Visconde de Sinimbu, Centro', hours: '07:00 - 16:00', vaccines: ['Pentavalente', 'Pneumocócica', 'Meningocócica B'] },
+
+  // Santana do Ipanema (ID 10)
+  { id: 21, cityId: 10, name: 'UBS Dr. Silvio Marinho', address: 'Rua Pedro Brandão, Centro', hours: '08:00 - 17:00', vaccines: ['BCG', 'Febre amarela', 'Tríplice viral', 'Dengue'] },
+  { id: 22, cityId: 10, name: 'Posto Camoxinga', address: 'Bairro Camoxinga', hours: '07:30 - 16:00', vaccines: ['Poliomielite', 'Rotavírus humano', 'Hepatite A', 'HPV'] }
+];
+
+// GET /cities
+app.get('/cities', (req, res) => {
+  return res.status(200).json({ success: true, total: cities.length, data: cities });
+});
+
+// GET /cities/:id
+app.get('/cities/:id', (req, res) => {
+  const cityId = parseInt(req.params.id, 10);
+  const city = cities.find(c => c.id === cityId);
+
+  if (!city) {
+    return res.status(404).json({ success: false, message: 'Cidade não encontrada.' });
+  }
+  return res.status(200).json({ success: true, data: city });
+});
+
+// GET /vaccination-points/:cityId
+app.get('/vaccination-points/:cityId', (req, res) => {
+  const cityId = parseInt(req.params.cityId, 10);
+  const cityExists = cities.some(c => c.id === cityId);
+
+  if (!cityExists) {
+    return res.status(404).json({ success: false, message: 'Cidade não cadastrada.' });
+  }
+
+  const points = vaccinationPoints.filter(p => p.cityId === cityId);
+  return res.status(200).json({ success: true, cityId, total: points.length, data: points });
+});
+
+// POST /vaccination-points
+app.post('/vaccination-points', (req, res) => {
+  const { cityId, name, address, hours, vaccines } = req.body;
+
+  if (!cityId || !name || !address) {
+    return res.status(400).json({
+      success: false,
+      message: 'Os campos Cidade, Nome e Endereço são obrigatórios.'
+    });
+  }
+
+  const parsedCityId = parseInt(cityId, 10);
+  const cityExists = cities.some(c => c.id === parsedCityId);
+
+  if (!cityExists) {
+    return res.status(404).json({ success: false, message: 'Cidade informada não encontrada.' });
+  }
+
+  const newPoint = {
+    id: vaccinationPoints.length + 1,
+    cityId: parsedCityId,
+    name: name.trim(),
+    address: address.trim(),
+    hours: hours || '08:00 - 17:00',
+    vaccines: Array.isArray(vaccines) && vaccines.length > 0 ? vaccines : ['Geral']
+  };
+
+  vaccinationPoints.push(newPoint);
+
+  return res.status(201).json({
+    success: true,
+    message: 'Ponto de vacinação cadastrado com sucesso.',
+    data: newPoint
+  });
+});
+
+app.listen(PORT, () => {
+  console.log(`Servidor rodando em http://localhost:${PORT}`);
+});
